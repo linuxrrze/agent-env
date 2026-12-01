@@ -86,6 +86,53 @@ The entrypoint reads `PUID`, `PGID` (default `1000`), `HOME_DIR`
 `SSH_PASSWORD_AUTH` (default `no`), `HERDR_STUDIO_ENABLED` (default `yes`)
 and `HERDR_STUDIO_PORT` (default `8787`).
 
+## Running with Podman
+
+The published image is a plain OCI image, so Podman runs it too (not tested
+in CI).
+
+- **Rootful Podman** (`sudo podman ...`) behaves like Docker: the commands and
+  `docker-compose.yml.sample` work as-is with `podman-compose` (or with
+  `docker compose` pointed at the Podman socket).
+- **Rootless Podman** needs `--userns=keep-id`. Rootless Podman maps
+  container uids to different host uids (container root becomes your user,
+  container uid 1000 becomes a high subordinate uid like `100999`). Without
+  `keep-id`, files the sandbox writes would be owned by that subordinate
+  uid on the host, and the sandbox couldn't write your home at all.
+  `keep-id` keeps your uid the same inside the container. Also pass
+  `--user 0`: `keep-id` otherwise starts the container as your uid, and the
+  entrypoint then can't remap the user or start sshd (it prints a "not
+  running as root" warning).
+
+```sh
+mkdir -p fs/ssh-keys
+podman run -d --name agent-env \
+  --userns=keep-id --user 0 --init \
+  -e PUID="$(id -u)" -e PGID="$(id -g)" \
+  -p 2222:2222 -p 8787:8787 \
+  --tmpfs /tmp:size=2g \
+  -v "$HOME":/home/sandbox \
+  -v ./fs/ssh-keys:/var/lib/ssh-keys \
+  ghcr.io/linuxrrze/agent-env:latest
+
+podman exec -u "$(id -u):$(id -g)" -it agent-env bash   # or: ssh -p 2222 sandbox@<host-ip>
+```
+
+In a compose file, the equivalent is `userns_mode: "keep-id"` plus
+`user: "0"` on the service (supported by `podman-compose`).
+
+Notes:
+
+- **SELinux (Fedora/RHEL):** bind mounts need relabelling. Do **not** put
+  `:Z` on your whole home (that relabels your real home directory); use
+  `--security-opt label=disable` instead.
+- **SSH host keys:** with rootless Podman, `./fs/ssh-keys` ends up owned by
+  a subordinate uid rather than root. That is fine; use
+  `podman unshare ls -l fs/ssh-keys` (or `podman unshare rm ...`) to inspect
+  or remove it.
+- **Building locally** (`podman build docker/`) needs a Podman/buildah
+  recent enough to support `RUN` heredocs; the `# syntax=` line is ignored.
+
 ## roamgate web UI (auto-started)
 
 At container start, the entrypoint brings up the `herdr` background server
