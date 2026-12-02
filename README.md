@@ -119,7 +119,8 @@ podman exec -u "$(id -u):$(id -g)" -it agent-env bash   # or: ssh -p 2222 sandbo
 ```
 
 In a compose file, the equivalent is `userns_mode: "keep-id"` plus
-`user: "0"` on the service (supported by `podman-compose`).
+`user: "0"` on the service (supported by `podman-compose`) — see
+[Compose examples](#compose-examples) below.
 
 Notes:
 
@@ -132,6 +133,98 @@ Notes:
   or remove it.
 - **Building locally** (`podman build docker/`) needs a Podman/buildah
   recent enough to support `RUN` heredocs; the `# syntax=` line is ignored.
+
+## Compose examples
+
+`docker-compose.yml.sample` is the full, commented template (build args,
+`.env`, Option A/B mounts). If you just want to run the published image, a
+minimal standalone `docker-compose.yml` (no `.env`, no build section) is
+enough. Create `fs/ssh-keys` next to it first (`mkdir -p fs/ssh-keys`).
+
+**Docker / rootful Podman** (`docker compose`, `sudo podman compose`):
+
+```yaml
+services:
+  agent-env:
+    image: ghcr.io/linuxrrze/agent-env:latest
+    container_name: agent-env
+    init: true
+    # no `user:` -- the entrypoint starts as root, remaps the user, drops privileges
+    environment:
+      PUID: "1000"          # your `id -u`
+      PGID: "1000"          # your `id -g`
+      TZ: Europe/Berlin
+      # HERDR_STUDIO_PASSWORD: change-me
+    ports:
+      - "2222:2222"         # SSH
+      - "8787:8787"         # roamgate web UI
+    volumes:
+      - ${HOME}:/home/sandbox
+      - ./fs/ssh-keys:/var/lib/ssh-keys
+    tmpfs:
+      - /tmp:size=2g
+```
+
+```sh
+docker compose up -d
+docker compose exec -u "$(id -u):$(id -g)" agent-env bash
+docker compose logs -f
+docker compose pull && docker compose up -d   # upgrade to the latest image
+docker compose down
+```
+
+**Rootless Podman** (`podman compose` / `podman-compose`): the same service
+plus `userns_mode: keep-id` and `user: "0"` (see
+[Running with Podman](#running-with-podman) for why). Uncomment
+`security_opt` on SELinux hosts instead of adding `:Z` to the home mount.
+
+```yaml
+services:
+  agent-env:
+    image: ghcr.io/linuxrrze/agent-env:latest
+    container_name: agent-env
+    init: true
+    userns_mode: keep-id    # your host uid stays your uid inside the container
+    user: "0"               # ...but start as root so the entrypoint can remap + run sshd
+    # security_opt:
+    #   - label=disable     # SELinux (Fedora/RHEL): don't relabel your home
+    environment:
+      PUID: "1000"          # your `id -u`
+      PGID: "1000"          # your `id -g`
+      TZ: Europe/Berlin
+      # HERDR_STUDIO_PASSWORD: change-me
+    ports:
+      - "2222:2222"
+      - "8787:8787"
+    volumes:
+      - ${HOME}:/home/sandbox
+      - ./fs/ssh-keys:/var/lib/ssh-keys
+    tmpfs:
+      - /tmp:size=2g
+```
+
+```sh
+podman compose up -d        # or: podman-compose up -d
+podman compose exec -u "$(id -u):$(id -g)" agent-env bash
+podman compose logs -f
+podman compose pull && podman compose up -d
+podman compose down
+```
+
+Notes:
+
+- `podman compose` is a thin wrapper that runs an external provider:
+  `podman-compose` if installed, otherwise `docker-compose` against the
+  Podman socket. The `keep-id` example is written for `podman-compose`;
+  with the `docker-compose` provider, set `PODMAN_COMPOSE_PROVIDER=podman-compose`
+  or install `podman-compose` if `userns_mode: keep-id` is rejected.
+- Rootless Podman can't bind host ports below 1024 by default; 2222/8787
+  are fine.
+- To keep the sandbox running across reboots, use `restart: unless-stopped`
+  with Docker. Rootless Podman containers only restart if the Podman
+  restart service runs for your user
+  (`systemctl --user enable --now podman-restart.service`, plus
+  `loginctl enable-linger $USER` so it starts without a login).
 
 ## roamgate web UI (auto-started)
 
