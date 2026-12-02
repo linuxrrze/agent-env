@@ -64,7 +64,7 @@ docker compose run --rm agent-env claude
 docker compose run --rm agent-env opencode
 # roamgate (formerly Herdr Studio) auto-starts at container start -- see
 # "roamgate web UI (auto-started)" below. Reach it at http://<host-ip>:8787
-# (password: sandbox).
+# (password: sandbox-pw).
 ```
 
 ## How the user-id mapping works
@@ -233,14 +233,18 @@ and, once its render socket (`~/.config/herdr/herdr-client.sock`) is ready,
 starts `roamgate` (the web UI for herdr sessions — formerly Herdr Studio /
 `herdr-gui`) on
 `0.0.0.0:${HERDR_STUDIO_PORT:-8787}` with the login password from
-`HERDR_STUDIO_PASSWORD` (default **`sandbox`**). Both run as your mapped user
+`HERDR_STUDIO_PASSWORD` (default **`sandbox-pw`**; roamgate requires at least 8 characters). Both run as your mapped user
 (PUID), so the socket lives in
 your mounted home and a later `herdr` attach works. This is on by default;
 set `HERDR_STUDIO_ENABLED=no` (in `.env`) to skip it. Server/UI logs go to
-`/var/log/herdr-server.log` and `/var/log/roamgate.log`.
+`/var/log/herdr-server.log` and `/var/log/roamgate.log`. If either service
+exits (e.g. roamgate rejecting a password shorter than 8 characters), the
+container log (`docker compose logs` / `podman logs`) shows an `::error::`
+line with its exit status and the last lines of its log. The "roamgate ... on
+http://..." line is printed only once the UI actually accepts connections.
 
 Reach the studio from another device at `http://<host-ip>:8787` (login
-password: `sandbox` by default, or your `HERDR_STUDIO_PASSWORD`) — the port is
+password: `sandbox-pw` by default, or your `HERDR_STUDIO_PASSWORD`) — the port is
 published in `docker-compose.yml.sample`. Every
 `docker run` / `docker compose` invocation picks it up automatically, since
 the entrypoint starts herdr + the studio before running your command.

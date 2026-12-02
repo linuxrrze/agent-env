@@ -134,7 +134,7 @@ export HOME="$HOME_DIR"
 # foreground. HERDR_STUDIO_ENABLED=no skips both; default yes.
 HERDR_STUDIO_ENABLED="${HERDR_STUDIO_ENABLED:-yes}"
 HERDR_STUDIO_PORT="${HERDR_STUDIO_PORT:-8787}"
-HERDR_STUDIO_PASSWORD="${HERDR_STUDIO_PASSWORD:-sandbox}"
+HERDR_STUDIO_PASSWORD="${HERDR_STUDIO_PASSWORD:-sandbox-pw}"
 HERDR_CLIENT_SOCK="${HOME_DIR}/.config/herdr/herdr-client.sock"
 if [ "${HERDR_STUDIO_ENABLED,,}" = "yes" ]; then
   if [ "$current_uid" -eq 0 ]; then
@@ -142,7 +142,22 @@ if [ "${HERDR_STUDIO_ENABLED,,}" = "yes" ]; then
   else
     as_sandbox() { env HOME="$HOME_DIR" SHELL=/bin/bash "$@"; }
   fi
-  as_sandbox herdr server >/var/log/herdr-server.log 2>&1 &
+  # Run a background service with its output in a log file, and report on the
+  # container console (docker/podman logs) if it ever exits: its exit status
+  # plus the tail of its log, so a startup failure (bad password, port in
+  # use, ...) is visible without exec'ing in to read /var/log.
+  start_service() { # $1=name  $2=log file  $3...=command
+    local name="$1" log="$2"
+    shift 2
+    (
+      set +e
+      "$@" >"$log" 2>&1
+      rc=$?
+      echo "::error:: ${name} exited (status ${rc}); last lines of ${log}:" >&2
+      tail -n 20 "$log" 2>/dev/null | sed "s/^/${name}: /" >&2
+    ) &
+  }
+  start_service herdr-server /var/log/herdr-server.log as_sandbox herdr server
   # Wait for the render socket roamgate connects to (bounded, so a herdr
   # startup failure can never hang the container).
   for _ in $(seq 1 20); do
@@ -150,9 +165,23 @@ if [ "${HERDR_STUDIO_ENABLED,,}" = "yes" ]; then
     sleep 0.5
   done
   if [ -S "$HERDR_CLIENT_SOCK" ]; then
-    as_sandbox roamgate --host 0.0.0.0 --port "$HERDR_STUDIO_PORT" --password "$HERDR_STUDIO_PASSWORD" \
-      >/var/log/roamgate.log 2>&1 &
-    echo "agent-env: roamgate (web UI, formerly herdr-studio) on http://0.0.0.0:${HERDR_STUDIO_PORT} (login password: HERDR_STUDIO_PASSWORD, default 'sandbox')" >&2
+    start_service roamgate /var/log/roamgate.log \
+      as_sandbox roamgate --host 0.0.0.0 --port "$HERDR_STUDIO_PORT" --password "$HERDR_STUDIO_PASSWORD"
+    # Only announce the UI once it actually accepts connections (bounded); a
+    # roamgate that dies on startup is reported by start_service above.
+    roamgate_up=no
+    for _ in $(seq 1 20); do
+      if (exec 3<>"/dev/tcp/127.0.0.1/${HERDR_STUDIO_PORT}") 2>/dev/null; then
+        roamgate_up=yes
+        break
+      fi
+      sleep 0.5
+    done
+    if [ "$roamgate_up" = yes ]; then
+      echo "agent-env: roamgate (web UI, formerly herdr-studio) on http://0.0.0.0:${HERDR_STUDIO_PORT} (login password: HERDR_STUDIO_PASSWORD, default 'sandbox-pw')" >&2
+    else
+      echo "::warning:: roamgate is not listening on port ${HERDR_STUDIO_PORT} after 10s (see /var/log/roamgate.log)" >&2
+    fi
   else
     echo "::warning:: ${HERDR_CLIENT_SOCK} not present; roamgate not started (see /var/log/herdr-server.log)" >&2
   fi
