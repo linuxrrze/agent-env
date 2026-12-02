@@ -119,7 +119,8 @@ podman exec -u "$(id -u):$(id -g)" -it agent-env bash   # or: ssh -p 2222 sandbo
 ```
 
 In a compose file, the equivalent is `userns_mode: "keep-id"` plus
-`user: "0"` on the service (supported by `podman-compose`) — see
+`user: "0"` on the service and `x-podman: in_pod: false` at the top level
+(supported by `podman-compose`) — see
 [Compose examples](#compose-examples) below.
 
 Notes:
@@ -173,12 +174,18 @@ docker compose pull && docker compose up -d   # upgrade to the latest image
 docker compose down
 ```
 
-**Rootless Podman** (`podman compose` / `podman-compose`): the same service
-plus `userns_mode: keep-id` and `user: "0"` (see
-[Running with Podman](#running-with-podman) for why). Uncomment
+**Rootless Podman** (`podman-compose`): the same service plus
+`userns_mode: keep-id` and `user: "0"` (see
+[Running with Podman](#running-with-podman) for why), and
+`x-podman: in_pod: false`. `podman-compose` puts every project into a pod by
+default, and a pod can't take a per-container user namespace: without it
+`up` fails with `Error: --userns and --pod cannot be set together`. Uncomment
 `security_opt` on SELinux hosts instead of adding `:Z` to the home mount.
 
 ```yaml
+x-podman:
+  in_pod: false             # required for userns_mode below (podman-compose)
+
 services:
   agent-env:
     image: ghcr.io/linuxrrze/agent-env:latest
@@ -213,11 +220,26 @@ podman compose down
 
 Notes:
 
-- `podman compose` is a thin wrapper that runs an external provider:
-  `podman-compose` if installed, otherwise `docker-compose` against the
-  Podman socket. The `keep-id` example is written for `podman-compose`;
-  with the `docker-compose` provider, set `PODMAN_COMPOSE_PROVIDER=podman-compose`
-  or install `podman-compose` if `userns_mode: keep-id` is rejected.
+- **Which compose runs:** `podman compose` is only a wrapper around an
+  external provider, and it prefers Docker's `docker-compose` plugin over
+  `podman-compose` when both are installed, even after you install
+  `podman-compose`. `docker-compose` then needs Podman's API socket and,
+  if `podman.socket` isn't running, fails with
+  `failed to connect to the docker API at unix:///run/user/1000/podman/podman.sock`.
+  The example above is written for `podman-compose`, so select it:
+
+  ```toml
+  # ~/.config/containers/containers.conf
+  [engine]
+  compose_providers = ["podman-compose"]
+  compose_warning_logs = false   # optional: hide the "Executing external compose provider" banner
+  ```
+
+  or per shell with `export PODMAN_COMPOSE_PROVIDER=podman-compose`, or run
+  `podman-compose` directly. (To use `docker-compose` instead, start the
+  socket with `systemctl --user enable --now podman.socket`.)
+- `HERDR_STUDIO_PASSWORD` must be 8–1024 characters, or roamgate refuses to
+  start (shown as an `::error::` line in the container log).
 - Rootless Podman can't bind host ports below 1024 by default; 2222/8787
   are fine.
 - To keep the sandbox running across reboots, use `restart: unless-stopped`
