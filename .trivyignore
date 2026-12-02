@@ -32,3 +32,32 @@ CVE-2026-111943
 # services parsing untrusted HTML, and a hit means a crashed CLI process at
 # worst. Remove once CI bumps gh (apt, daily) and tea past x/net 0.62.0.
 CVE-2026-78661
+
+# Added 2026-12-02: node-tar CVEs (published 2026-12-01; most fixed only in
+# tar 8.0.0, CVE-2026-140240 in 8.0.2, CVE-2026-140242 in 7.5.24) in the tar
+# 7.5.22 bundled with npm itself (/usr/local/lib/node_modules/npm). No npm
+# release depends on tar 8 yet: npm 11.21.3 and 12.2.3 (2026-11-18) both
+# require tar ^7.5.22, and swapping tar 8.0.5 into npm breaks `npm pack`
+# (tar 8 changed its API: "tar.c(...).on is not a function"). npm's tar only
+# unpacks package tarballs during `npm install`; a malicious package can
+# already run code via install scripts, so the extra exposure is mainly
+# `--ignore-scripts` installs of untrusted packages. No other copy of tar is
+# in the image. Remove once an npm release depends on tar >= 8.0.2: bump
+# NPM_VERSION (.env.sample + Dockerfile default) and drop these ids.
+CVE-2026-140234
+CVE-2026-140235
+CVE-2026-140236
+CVE-2026-140238
+CVE-2026-140239
+CVE-2026-140240
+CVE-2026-140241
+CVE-2026-140242
+CVE-2026-140244
+CVE-2026-140245
+CVE-2026-140246
+CVE-2026-140247
+CVE-2026-140248
+CVE-2026-140249
+CVE-2026-140250
+CVE-2026-140251
+CVE-2026-140252
