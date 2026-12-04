@@ -44,6 +44,10 @@ CVE-2026-78661
 # `--ignore-scripts` installs of untrusted packages. No other copy of tar is
 # in the image. Remove once an npm release depends on tar >= 8.0.2: bump
 # NPM_VERSION (.env.sample + Dockerfile default) and drop these ids.
+# 2026-12-04: + CVE-2026-140230/140231 (same tar 7.5.22, fixed in 8.0.0;
+# npm 12.2.3 is still the latest and still requires tar ^7.5.22).
+CVE-2026-140230
+CVE-2026-140231
 CVE-2026-140234
 CVE-2026-140235
 CVE-2026-140236
