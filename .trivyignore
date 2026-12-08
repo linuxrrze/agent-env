@@ -46,6 +46,9 @@ CVE-2026-78661
 # NPM_VERSION (.env.sample + Dockerfile default) and drop these ids.
 # 2026-12-04: + CVE-2026-140230/140231 (same tar 7.5.22, fixed in 8.0.0;
 # npm 12.2.3 is still the latest and still requires tar ^7.5.22).
+# 2026-12-08: + CVE-2026-140229 (same tar 7.5.22, fixed in 8.0.0; compressed
+# attacker-controlled input inflated in memory; npm 12.2.3 still the latest).
+CVE-2026-140229
 CVE-2026-140230
 CVE-2026-140231
 CVE-2026-140234
