@@ -260,8 +260,17 @@ npm install -g \
   "playwright@${PLAYWRIGHT_VERSION}"
 # --with-deps apt-installs the shared libs + fonts Chromium needs (Playwright
 # ships a per-distro list; ubuntu26.04 is supported).
-apt-get update
-playwright install --with-deps chromium-headless-shell
+# Retried with a fresh `apt-get update`: security.ubuntu.com's mirrors can be
+# briefly out of sync right after a security publish (index lists a .deb that
+# the serving mirror still 404s), and apt's Acquire::Retries doesn't retry 404s.
+for attempt in 1 2 3; do
+  if apt-get update && playwright install --with-deps chromium-headless-shell; then
+    break
+  fi
+  [ "$attempt" -lt 3 ] || { echo "playwright install failed after $attempt attempts" >&2; exit 1; }
+  echo "playwright install failed (attempt $attempt), retrying in 30s..." >&2
+  sleep 30
+done
 rm -rf /var/lib/apt/lists/* /var/cache/apt/*
 # The mapped runtime user (PUID) can add other revisions next to the baked-in
 # one, e.g. for a project pinning its own @playwright/test version.
