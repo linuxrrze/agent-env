@@ -48,6 +48,10 @@ CVE-2026-78661
 # npm 12.2.3 is still the latest and still requires tar ^7.5.22).
 # 2026-12-08: + CVE-2026-140229 (same tar 7.5.22, fixed in 8.0.0; compressed
 # attacker-controlled input inflated in memory; npm 12.2.3 still the latest).
+# 2026-12-10: + CVE-2026-140118/140119 (same tar 7.5.22, fixed in 8.0.0;
+# quadratic linkpath handling -> OOM DoS on extract; npm 12.2.3 still latest).
+CVE-2026-140118
+CVE-2026-140119
 CVE-2026-140229
 CVE-2026-140230
 CVE-2026-140231
