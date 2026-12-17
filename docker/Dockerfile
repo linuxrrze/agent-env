@@ -160,11 +160,11 @@ rm -rf /tmp/roamgate.tar.xz "/tmp/roamgate-linux-${ROAMGATE_ARCH}"
 EORUN
 
 ARG GLAB_VERSION=1.124.0
-ARG TEA_VERSION=0.16.0
+ARG GT_VERSION=2.2.0
 RUN << EORUN
 set -euo pipefail
 
-# --- glab (GitLab CLI) + tea (Gitea CLI), pinned release binaries ----------
+# --- glab (GitLab CLI) + gt (Gitea CLI), pinned release binaries -----------
 # Version-pinned and tracked by CI (like herdr/roamgate above); both are
 # checksum-verified against the release's own published sha256 before
 # install. Both name their assets like dpkg (amd64/arm64).
@@ -179,13 +179,17 @@ tar -xzf "/tmp/${GLAB_TGZ}" -C /tmp bin/glab
 install -m 0755 /tmp/bin/glab /usr/local/bin/glab
 rm -rf "/tmp/${GLAB_TGZ}" /tmp/glab-checksums.txt /tmp/bin
 
-TEA_XZ="tea-${TEA_VERSION}-linux-${ARCH}.xz"
-curl -fsSL "https://gitea.com/gitea/tea/releases/download/v${TEA_VERSION}/${TEA_XZ}" -o "/tmp/${TEA_XZ}"
-curl -fsSL "https://gitea.com/gitea/tea/releases/download/v${TEA_VERSION}/${TEA_XZ}.sha256" -o /tmp/tea.sha256
-echo "$(cut -d' ' -f1 /tmp/tea.sha256)  /tmp/${TEA_XZ}" | sha256sum -c -
-xz -dc "/tmp/${TEA_XZ}" > /usr/local/bin/tea
-chmod 0755 /usr/local/bin/tea
-rm -f "/tmp/${TEA_XZ}" /tmp/tea.sha256
+# gt (gitea.com/gitea/cli) is the official Gitea CLI; it replaced tea, which
+# upstream archived (last release 0.16.0, built with an old Go). Commands
+# differ from tea's (`gt pr`, `gt auth login`, ...), see upstream's
+# docs/migrating-from-tea.md.
+GT_XZ="gitea-cli-${GT_VERSION}-linux-${ARCH}.xz"
+curl -fsSL "https://gitea.com/gitea/cli/releases/download/v${GT_VERSION}/${GT_XZ}" -o "/tmp/${GT_XZ}"
+curl -fsSL "https://gitea.com/gitea/cli/releases/download/v${GT_VERSION}/${GT_XZ}.sha256" -o /tmp/gt.sha256
+echo "$(cut -d' ' -f1 /tmp/gt.sha256)  /tmp/${GT_XZ}" | sha256sum -c -
+xz -dc "/tmp/${GT_XZ}" > /usr/local/bin/gt
+chmod 0755 /usr/local/bin/gt
+rm -f "/tmp/${GT_XZ}" /tmp/gt.sha256
 EORUN
 
 ARG HADOLINT_VERSION=2.15.1
@@ -195,7 +199,7 @@ RUN << EORUN
 set -euo pipefail
 
 # --- hadolint, yq (mikefarah), uv: pinned release binaries ----------------
-# Version-pinned and tracked by CI (like glab/tea above), each verified
+# Version-pinned and tracked by CI (like glab/gt above), each verified
 # against the release's own published sha256 before install.
 # From upstream, not Ubuntu: yq is a Go binary (Ubuntu's rebuilds lag Go
 # security fixes -- the Trivy gate), Ubuntu's `yq` package is an unrelated
@@ -304,7 +308,7 @@ command -v roamgate
 roamgate --version
 gh --version
 glab --version
-tea --version
+gt --version
 hadolint --version
 yq --version
 uv --version

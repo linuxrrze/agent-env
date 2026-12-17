@@ -48,7 +48,7 @@ jobs:
       herdr: ${{ steps.check.outputs.herdr }}
       herdr-studio: ${{ steps.check.outputs.herdr-studio }}
       glab: ${{ steps.check.outputs.glab }}
-      tea: ${{ steps.check.outputs.tea }}
+      gt: ${{ steps.check.outputs.gt }}
       hadolint: ${{ steps.check.outputs.hadolint }}
       yq: ${{ steps.check.outputs.yq }}
       uv: ${{ steps.check.outputs.uv }}
@@ -61,7 +61,7 @@ jobs:
       herdr_prev: ${{ steps.check.outputs.herdr_prev }}
       herdr-studio_prev: ${{ steps.check.outputs.herdr-studio_prev }}
       glab_prev: ${{ steps.check.outputs.glab_prev }}
-      tea_prev: ${{ steps.check.outputs.tea_prev }}
+      gt_prev: ${{ steps.check.outputs.gt_prev }}
       hadolint_prev: ${{ steps.check.outputs.hadolint_prev }}
       yq_prev: ${{ steps.check.outputs.yq_prev }}
       uv_prev: ${{ steps.check.outputs.uv_prev }}
@@ -73,7 +73,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Determine latest claude + opencode + herdr + herdr-studio + glab + tea + hadolint + yq + uv + playwright-mcp versions
+      - name: Determine latest claude + opencode + herdr + herdr-studio + glab + gt + hadolint + yq + uv + playwright-mcp versions
         id: check
         env:
           # api.github.com: authenticated calls get 1000/h per repo instead of
@@ -102,9 +102,10 @@ jobs:
           # with a redirect to the newest release, hence -L.
           GLAB_LATEST=$(curl -sfL https://gitlab.com/api/v4/projects/gitlab-org%2Fcli/releases/permalink/latest | jq -r .tag_name)
           GLAB_LATEST=${GLAB_LATEST#v}
-          # tea (Gitea CLI) releases on gitea.com (Gitea API, GitHub-compatible shape).
-          TEA_LATEST=$(curl -sf https://gitea.com/api/v1/repos/gitea/tea/releases/latest | jq -r .tag_name)
-          TEA_LATEST=${TEA_LATEST#v}
+          # gt (Gitea CLI, gitea/cli; replaced the archived tea) releases on
+          # gitea.com (Gitea API, GitHub-compatible shape).
+          GT_LATEST=$(curl -sf https://gitea.com/api/v1/repos/gitea/cli/releases/latest | jq -r .tag_name)
+          GT_LATEST=${GT_LATEST#v}
           # hadolint, yq (mikefarah) and uv: GitHub releases (uv's tags carry
           # no leading 'v'; the strip is a no-op there).
           HADOLINT_LATEST=$(gh_api repos/hadolint/hadolint/releases/latest | jq -r .tag_name)
@@ -117,7 +118,7 @@ jobs:
           # `playwright` version from it, so this one pin covers both.
           PLAYWRIGHT_MCP_LATEST=$(curl -sf https://registry.npmjs.org/@playwright/mcp/latest | jq -r .version)
 
-          for v in "claude:$CLAUDE_LATEST" "opencode:$OPENCODE_LATEST" "herdr:$HERDR_LATEST" "herdr-studio:$HERDR_STUDIO_LATEST" "glab:$GLAB_LATEST" "tea:$TEA_LATEST" \
+          for v in "claude:$CLAUDE_LATEST" "opencode:$OPENCODE_LATEST" "herdr:$HERDR_LATEST" "herdr-studio:$HERDR_STUDIO_LATEST" "glab:$GLAB_LATEST" "gt:$GT_LATEST" \
             "hadolint:$HADOLINT_LATEST" "yq:$YQ_LATEST" "uv:$UV_LATEST" "playwright-mcp:$PLAYWRIGHT_MCP_LATEST"; do
             name="${v%%:*}"; ver="${v#*:}"
             if [ -z "$ver" ] || [ "$ver" = "null" ]; then
@@ -134,7 +135,7 @@ jobs:
           HERDR_CURRENT=$(awk -F= '$1=="herdr"{print $2}' "$VERSION_FILE" 2>/dev/null);  HERDR_CURRENT=${HERDR_CURRENT:-none}
           HERDR_STUDIO_CURRENT=$(awk -F= '$1=="herdr-studio"{print $2}' "$VERSION_FILE" 2>/dev/null); HERDR_STUDIO_CURRENT=${HERDR_STUDIO_CURRENT:-none}
           GLAB_CURRENT=$(awk -F= '$1=="glab"{print $2}' "$VERSION_FILE" 2>/dev/null); GLAB_CURRENT=${GLAB_CURRENT:-none}
-          TEA_CURRENT=$(awk -F= '$1=="tea"{print $2}' "$VERSION_FILE" 2>/dev/null); TEA_CURRENT=${TEA_CURRENT:-none}
+          GT_CURRENT=$(awk -F= '$1=="gt"{print $2}' "$VERSION_FILE" 2>/dev/null); GT_CURRENT=${GT_CURRENT:-none}
           HADOLINT_CURRENT=$(awk -F= '$1=="hadolint"{print $2}' "$VERSION_FILE" 2>/dev/null); HADOLINT_CURRENT=${HADOLINT_CURRENT:-none}
           YQ_CURRENT=$(awk -F= '$1=="yq"{print $2}' "$VERSION_FILE" 2>/dev/null); YQ_CURRENT=${YQ_CURRENT:-none}
           UV_CURRENT=$(awk -F= '$1=="uv"{print $2}' "$VERSION_FILE" 2>/dev/null); UV_CURRENT=${UV_CURRENT:-none}
@@ -147,7 +148,7 @@ jobs:
           OPENCODE_TAG=$(echo "$OPENCODE_LATEST" | sed 's/^[0-9]\+://' | tr '+' '-')
           HERDR_TAG=$(echo "$HERDR_LATEST" | sed 's/^[0-9]\+://' | tr '+' '-')
           HERDR_STUDIO_TAG=$(echo "$HERDR_STUDIO_LATEST" | sed 's/^[0-9]\+://' | tr '+' '-')
-          # glab/tea/hadolint/yq/uv/playwright-mcp are deliberately NOT part of
+          # glab/gt/hadolint/yq/uv/playwright-mcp are deliberately NOT part of
           # the tag (it would grow to ten versions); a bump of only those re-publishes the
           # same tag, and the
           # dated tag from the push step keeps the previous build pullable.
@@ -164,7 +165,7 @@ jobs:
           echo "herdr:       current=$HERDR_CURRENT    latest=$HERDR_LATEST"
           echo "herdr-studio: current=$HERDR_STUDIO_CURRENT   latest=$HERDR_STUDIO_LATEST"
           echo "glab:        current=$GLAB_CURRENT   latest=$GLAB_LATEST"
-          echo "tea:         current=$TEA_CURRENT   latest=$TEA_LATEST"
+          echo "gt:          current=$GT_CURRENT   latest=$GT_LATEST"
           echo "hadolint:    current=$HADOLINT_CURRENT   latest=$HADOLINT_LATEST"
           echo "yq:          current=$YQ_CURRENT   latest=$YQ_LATEST"
           echo "uv:          current=$UV_CURRENT   latest=$UV_LATEST"
@@ -178,7 +179,7 @@ jobs:
           echo "herdr=$HERDR_LATEST" >> "$GITHUB_OUTPUT"
           echo "herdr-studio=$HERDR_STUDIO_LATEST" >> "$GITHUB_OUTPUT"
           echo "glab=$GLAB_LATEST" >> "$GITHUB_OUTPUT"
-          echo "tea=$TEA_LATEST" >> "$GITHUB_OUTPUT"
+          echo "gt=$GT_LATEST" >> "$GITHUB_OUTPUT"
           echo "hadolint=$HADOLINT_LATEST" >> "$GITHUB_OUTPUT"
           echo "yq=$YQ_LATEST" >> "$GITHUB_OUTPUT"
           echo "uv=$UV_LATEST" >> "$GITHUB_OUTPUT"
@@ -192,13 +193,13 @@ jobs:
           echo "herdr_prev=$HERDR_CURRENT" >> "$GITHUB_OUTPUT"
           echo "herdr-studio_prev=$HERDR_STUDIO_CURRENT" >> "$GITHUB_OUTPUT"
           echo "glab_prev=$GLAB_CURRENT" >> "$GITHUB_OUTPUT"
-          echo "tea_prev=$TEA_CURRENT" >> "$GITHUB_OUTPUT"
+          echo "gt_prev=$GT_CURRENT" >> "$GITHUB_OUTPUT"
           echo "hadolint_prev=$HADOLINT_CURRENT" >> "$GITHUB_OUTPUT"
           echo "yq_prev=$YQ_CURRENT" >> "$GITHUB_OUTPUT"
           echo "uv_prev=$UV_CURRENT" >> "$GITHUB_OUTPUT"
           echo "playwright-mcp_prev=$PLAYWRIGHT_MCP_CURRENT" >> "$GITHUB_OUTPUT"
           if [ "$CLAUDE_LATEST" != "$CLAUDE_CURRENT" ] || [ "$OPENCODE_LATEST" != "$OPENCODE_CURRENT" ] || [ "$HERDR_LATEST" != "$HERDR_CURRENT" ] || [ "$HERDR_STUDIO_LATEST" != "$HERDR_STUDIO_CURRENT" ] \
-            || [ "$GLAB_LATEST" != "$GLAB_CURRENT" ] || [ "$TEA_LATEST" != "$TEA_CURRENT" ] \
+            || [ "$GLAB_LATEST" != "$GLAB_CURRENT" ] || [ "$GT_LATEST" != "$GT_CURRENT" ] \
             || [ "$HADOLINT_LATEST" != "$HADOLINT_CURRENT" ] || [ "$YQ_LATEST" != "$YQ_CURRENT" ] || [ "$UV_LATEST" != "$UV_CURRENT" ] \
             || [ "$PLAYWRIGHT_MCP_LATEST" != "$PLAYWRIGHT_MCP_CURRENT" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -272,7 +273,7 @@ jobs:
             --build-arg HERDR_VERSION="${{ needs.check.outputs.herdr }}" \
             --build-arg HERDR_STUDIO_VERSION="${{ needs.check.outputs.herdr-studio }}" \
             --build-arg GLAB_VERSION="${{ needs.check.outputs.glab }}" \
-            --build-arg TEA_VERSION="${{ needs.check.outputs.tea }}" \
+            --build-arg GT_VERSION="${{ needs.check.outputs.gt }}" \
             --build-arg HADOLINT_VERSION="${{ needs.check.outputs.hadolint }}" \
             --build-arg YQ_VERSION="${{ needs.check.outputs.yq }}" \
             --build-arg UV_VERSION="${{ needs.check.outputs.uv }}" \
@@ -292,7 +293,7 @@ jobs:
             "$IMAGE:latest-${{ matrix.arch }}"
 
       # Fail the publish on a fixable CRITICAL/HIGH CVE (OS packages + the
-      # bundled npm/python deps + the herdr / roamgate / gh / glab / tea / hadolint / yq / uv binaries + the Playwright npm packages
+      # bundled npm/python deps + the herdr / roamgate / gh / glab / gt / hadolint / yq / uv binaries + the Playwright npm packages
       # and Chromium's apt libs -- not Playwright's downloaded Chromium itself,
       # which Trivy can't see). Lower
       # severities and CVEs with no available fix are
@@ -362,7 +363,7 @@ jobs:
             echo "herdr=${{ needs.check.outputs.herdr }}"
             echo "herdr-studio=${{ needs.check.outputs.herdr-studio }}"
             echo "glab=${{ needs.check.outputs.glab }}"
-            echo "tea=${{ needs.check.outputs.tea }}"
+            echo "gt=${{ needs.check.outputs.gt }}"
             echo "hadolint=${{ needs.check.outputs.hadolint }}"
             echo "yq=${{ needs.check.outputs.yq }}"
             echo "uv=${{ needs.check.outputs.uv }}"
@@ -375,7 +376,7 @@ jobs:
           sed -i "s/^HERDR_VERSION=.*/HERDR_VERSION=${{ needs.check.outputs.herdr }}/" "$ENV_FILE"
           sed -i "s/^HERDR_STUDIO_VERSION=.*/HERDR_STUDIO_VERSION=${{ needs.check.outputs.herdr-studio }}/" "$ENV_FILE"
           sed -i "s/^GLAB_VERSION=.*/GLAB_VERSION=${{ needs.check.outputs.glab }}/" "$ENV_FILE"
-          sed -i "s/^TEA_VERSION=.*/TEA_VERSION=${{ needs.check.outputs.tea }}/" "$ENV_FILE"
+          sed -i "s/^GT_VERSION=.*/GT_VERSION=${{ needs.check.outputs.gt }}/" "$ENV_FILE"
           sed -i "s/^HADOLINT_VERSION=.*/HADOLINT_VERSION=${{ needs.check.outputs.hadolint }}/" "$ENV_FILE"
           sed -i "s/^YQ_VERSION=.*/YQ_VERSION=${{ needs.check.outputs.yq }}/" "$ENV_FILE"
           sed -i "s/^UV_VERSION=.*/UV_VERSION=${{ needs.check.outputs.uv }}/" "$ENV_FILE"
@@ -393,7 +394,7 @@ jobs:
           # per the repo convention (avoids -m quoting pitfalls).
           MSG="$(mktemp)"
           {
-            echo "agent-env: bump tracked tool versions to claude=${{ needs.check.outputs.claude }} opencode=${{ needs.check.outputs.opencode }} herdr=${{ needs.check.outputs.herdr }} herdr-studio=${{ needs.check.outputs.herdr-studio }} glab=${{ needs.check.outputs.glab }} tea=${{ needs.check.outputs.tea }} hadolint=${{ needs.check.outputs.hadolint }} yq=${{ needs.check.outputs.yq }} uv=${{ needs.check.outputs.uv }} playwright-mcp=${{ needs.check.outputs.playwright-mcp }}"
+            echo "agent-env: bump tracked tool versions to claude=${{ needs.check.outputs.claude }} opencode=${{ needs.check.outputs.opencode }} herdr=${{ needs.check.outputs.herdr }} herdr-studio=${{ needs.check.outputs.herdr-studio }} glab=${{ needs.check.outputs.glab }} gt=${{ needs.check.outputs.gt }} hadolint=${{ needs.check.outputs.hadolint }} yq=${{ needs.check.outputs.yq }} uv=${{ needs.check.outputs.uv }} playwright-mcp=${{ needs.check.outputs.playwright-mcp }}"
             echo
             echo "CI detected new upstream releases of the preinstalled dev"
             echo "tools and rebuilt the image against them:"
@@ -402,7 +403,7 @@ jobs:
             echo "  - herdr (GitHub release):    ${{ needs.check.outputs.herdr_prev }} -> ${{ needs.check.outputs.herdr }}"
             echo "  - herdr-studio (GitHub release): ${{ needs.check.outputs.herdr-studio_prev }} -> ${{ needs.check.outputs.herdr-studio }}"
             echo "  - glab (GitLab release):     ${{ needs.check.outputs.glab_prev }} -> ${{ needs.check.outputs.glab }}"
-            echo "  - tea (Gitea release):       ${{ needs.check.outputs.tea_prev }} -> ${{ needs.check.outputs.tea }}"
+            echo "  - gt (Gitea release):        ${{ needs.check.outputs.gt_prev }} -> ${{ needs.check.outputs.gt }}"
             echo "  - hadolint (GitHub release): ${{ needs.check.outputs.hadolint_prev }} -> ${{ needs.check.outputs.hadolint }}"
             echo "  - yq (GitHub release):       ${{ needs.check.outputs.yq_prev }} -> ${{ needs.check.outputs.yq }}"
             echo "  - uv (GitHub release):       ${{ needs.check.outputs.uv_prev }} -> ${{ needs.check.outputs.uv }}"

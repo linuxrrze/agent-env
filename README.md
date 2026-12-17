@@ -10,7 +10,7 @@ A self-hosted **code-development sandbox**: an Ubuntu container with a basic
 agents live on) and **roamgate** (a web UI for herdr sessions — the
 standalone `roamgate` binary, formerly `herdr-studio`/`herdr-gui`, pinned to
 a GitHub release) and the **GitHub / GitLab / Gitea CLIs** (`gh`, `glab`,
-`tea`) preinstalled, and **OpenSSH** on port 2222.
+`gt`) preinstalled, and **OpenSSH** on port 2222.
 Your home (or just the tools' state dirs) is bind-mounted in and the sandbox
 runs as **your host user id**, so anything it writes is owned by you on the
 host (no root-owned litter, no `sudo` needed afterwards).
@@ -365,7 +365,7 @@ reachable from here over HTTP, e.g.
 ## Build & version tracking
 
 `CLAUDE_VERSION`, `OPENCODE_VERSION`, `HERDR_VERSION`, `HERDR_STUDIO_VERSION`,
-`GLAB_VERSION`, `TEA_VERSION`, `HADOLINT_VERSION`, `YQ_VERSION`, `UV_VERSION`,
+`GLAB_VERSION`, `GT_VERSION`, `HADOLINT_VERSION`, `YQ_VERSION`, `UV_VERSION`,
 `PLAYWRIGHT_MCP_VERSION` (and the manual `NODE_VERSION` / `NPM_VERSION` pins) live in `.env.sample` (the committed template, copied
 to `.env` locally) and are passed to the build. The CI workflow
 [`.github/workflows/build.yml`](.github/workflows/build.yml) (GitHub Actions, image on `ghcr.io/linuxrrze/agent-env`):
@@ -373,7 +373,7 @@ to `.env` locally) and are passed to the build. The CI workflow
 - checks nightly for new releases of all ten tools --
   `@anthropic-ai/claude-code` and `opencode-ai` on npm, `herdr` (GitHub
   release), roamgate (`powerfooI/roamgate`, formerly `herdr-studio`), `glab`
-  (gitlab.com release), `tea` (gitea.com release), and `hadolint`, `yq`, `uv`
+  (gitlab.com release), `gt` (gitea.com release; replaced the archived `tea`), and `hadolint`, `yq`, `uv`
   (GitHub releases) and `@playwright/mcp` (npm) --
   and when any moves it
   rebuilds, **scans the image with Trivy** (fails on fixable critical/high
@@ -392,7 +392,7 @@ one. CI builds each architecture natively (`ubuntu-latest` and GitHub's
 staging tags `latest-amd64` / `latest-arm64`, and only once both are clean
 combines them into the version tag, the dated tag and `latest`. The
 Dockerfile picks the Node tarball and the `herdr` / `roamgate` / `glab` /
-`tea` / `hadolint` / `yq` / `uv` release assets for the build's own
+`gt` / `hadolint` / `yq` / `uv` release assets for the build's own
 architecture, so a local `docker compose build` works on either.
 
 Only claude, opencode, herdr and roamgate make up the image tag; a
