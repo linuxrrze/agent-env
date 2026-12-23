@@ -1,8 +1,8 @@
-claude=2.1.355
+claude=2.1.357
 opencode=1.19.6
 herdr=0.9.5
 herdr-studio=0.8.19
-glab=1.140.0
+glab=1.141.0
 gt=2.3.0
 hadolint=2.17.0
 yq=4.55.1
